@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Paymos Crypto Payments — Settings</title>
+    <link rel="stylesheet" href="options.css">
+  </head>
+  <body>
+    <main class="container">
+      <header class="header">
+        <img src="../icons/paymos-48.png" alt="Paymos" width="32" height="32" class="brand-icon">
+        <div>
+          <h1>Paymos Crypto Payments — Settings</h1>
+          <p class="subtitle">
+            Configure your Paymos Payment API credentials for Thunderbird compose invoicing and offline webhook checks.
+          </p>
+        </div>
+      </header>
+
+      <section class="security-note" aria-label="Security and privacy summary">
+        <h2>Security &amp; Least-Privilege Design</h2>
+        <ul>
+          <li>
+            <strong>Payment keys only:</strong> Only Payment API keys (<code>pk_live_*</code> or <code>pk_test_*</code>)
+            paired with matching signing secrets (<code>sk_live_*</code> or <code>sk_test_*</code>) are accepted.
+            Payout keys (<code>rk_*</code>) and non-canonical prefixes (<code>rs_*</code>) are strictly rejected.
+          </li>
+          <li>
+            <strong>Single API origin:</strong> Requests are signed locally with Web Crypto HMAC-SHA256 and sent exclusively
+            to <code>https://api.paymos.io</code>. Your signing secret is never transmitted over the network.
+          </li>
+          <li>
+            <strong>Zero telemetry:</strong> This extension does not scan mail folders, does not read messages, and stores
+            credentials only in Thunderbird local extension storage (<code>browser.storage.local</code>).
+          </li>
+        </ul>
+      </section>
+
+      <form id="options-form" novalidate>
+        <fieldset>
+          <legend>Paymos Merchant API Credentials</legend>
+
+          <div class="field">
+            <label for="api-key">Payment API Key (<code>pk_live_*</code> or <code>pk_test_*</code>)</label>
+            <div class="secret-row">
+              <input
+                type="password"
+                id="api-key"
+                name="apiKey"
+                placeholder="pk_live_... or pk_test_..."
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+                aria-describedby="api-key-help"
+              >
+              <button
+                type="button"
+                class="btn btn-ghost toggle-secret-btn"
+                data-target="api-key"
+                aria-pressed="false"
+              >
+                Show
+              </button>
+            </div>
+            <span id="api-key-help" class="hint">
+              Create a Payment API key in the Paymos Dashboard. Both Live and Sandbox keys use https://api.paymos.io.
+            </span>
+          </div>
+
+          <div class="field">
+            <label for="api-secret">API Signing Secret (<code>sk_live_*</code> or <code>sk_test_*</code>)</label>
+            <div class="secret-row">
+              <input
+                type="password"
+                id="api-secret"
+                name="apiSecret"
+                placeholder="sk_live_... or sk_test_..."
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+                aria-describedby="api-secret-help"
+              >
+              <button
+                type="button"
+                class="btn btn-ghost toggle-secret-btn"
+                data-target="api-secret"
+                aria-pressed="false"
+              >
+                Show
+              </button>
+            </div>
+            <span id="api-secret-help" class="hint">
+              Must match your Payment API key environment (<code>pk_live_*</code> with <code>sk_live_*</code>, or <code>pk_test_*</code> with <code>sk_test_*</code>).
+            </span>
+          </div>
+
+          <div class="field">
+            <label for="project-id">Default Project ID (optional, <code>prj_*</code>)</label>
+            <input
+              type="text"
+              id="project-id"
+              name="projectId"
+              placeholder="prj_..."
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              aria-describedby="project-id-help"
+            >
+            <span id="project-id-help" class="hint">
+              Prefilled in the Compose Invoice popup. You can also edit or override it per email.
+            </span>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Defaults &amp; Offline Webhook Verification</legend>
+
+          <div class="field">
+            <label for="webhook-secret">Webhook Signing Secret (optional, <code>whsec_*</code>)</label>
+            <div class="secret-row">
+              <input
+                type="password"
+                id="webhook-secret"
+                name="webhookSecret"
+                placeholder="whsec_..."
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+                aria-describedby="webhook-secret-help"
+              >
+              <button
+                type="button"
+                class="btn btn-ghost toggle-secret-btn"
+                data-target="webhook-secret"
+                aria-pressed="false"
+              >
+                Show
+              </button>
+            </div>
+            <span id="webhook-secret-help" class="hint">
+              Used exclusively for 100% offline <code>X-Webhook-Signature</code> verification inside the popup.
+            </span>
+          </div>
+
+          <div class="field">
+            <label for="default-currency">Default Invoice Currency</label>
+            <select id="default-currency" name="defaultCurrency"></select>
+            <span class="hint">
+              Supports 45 ISO-4217 fiat currencies, 4 stablecoins (USDT, USDC, USD1, DAI), and gold-backed XAUT.
+            </span>
+          </div>
+        </fieldset>
+
+        <div class="actions">
+          <button type="submit" id="save-btn" class="btn btn-primary">Save Settings</button>
+          <button type="button" id="test-connection-btn" class="btn">
+            Test API Connection (GET /v1/time)
+          </button>
+          <button type="button" id="clear-credentials-btn" class="btn btn-danger">
+            Clear Saved Credentials
+          </button>
+        </div>
+      </form>
+
+      <div id="options-feedback" class="feedback" role="status" aria-live="polite" hidden></div>
+
+      <footer class="footer">
+        <a href="https://paymos.io" target="_blank" rel="noopener noreferrer">Paymos Platform</a>
+        <a href="https://paymos.io/docs/overview" target="_blank" rel="noopener noreferrer">Documentation</a>
+        <a href="https://paymos.io/docs/webhooks" target="_blank" rel="noopener noreferrer">Webhooks Guide</a>
+        <a href="https://paymos.io/docs/supported-currencies" target="_blank" rel="noopener noreferrer">Supported Currencies</a>
+      </footer>
+    </main>
+
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

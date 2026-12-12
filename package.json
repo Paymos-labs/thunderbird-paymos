@@ -1,0 +1,36 @@
+{
+  "name": "thunderbird-paymos",
+  "version": "1.0.0",
+  "description": "Plain unobfuscated Thunderbird MailExtension (paymos-payments@paymos.io) for creating Paymos crypto payment invoices, inserting hosted checkout links into Thunderbird emails, checking invoice status, and verifying webhooks offline.",
+  "license": "MIT",
+  "author": "Paymos Labs <alex@paymos.io>",
+  "homepage": "https://paymos.io/docs/overview",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Paymos-labs/thunderbird-paymos.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Paymos-labs/thunderbird-paymos/issues"
+  },
+  "keywords": [
+    "thunderbird",
+    "mailextension",
+    "webextension",
+    "paymos",
+    "crypto-payments",
+    "invoices",
+    "stablecoins"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "node scripts/build-xpi.mjs",
+    "test": "vitest run"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "vitest": "^3.2.0"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "Paymos Crypto Payments",
+  "version": "1.0.0",
+  "description": "Create Paymos crypto payment invoices (USDT, USDC, USD1, DAI, and gold-backed XAUT across 13 networks), insert hosted checkout blocks into Thunderbird emails, check invoice status, and verify webhooks offline.",
+  "author": "Paymos Labs",
+  "homepage_url": "https://paymos.io/docs/overview",
+  "icons": {
+    "48": "icons/paymos-48.png",
+    "128": "icons/paymos-128.png"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "paymos-payments@paymos.io",
+      "strict_min_version": "128.0"
+    }
+  },
+  "permissions": [
+    "compose",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://api.paymos.io/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; connect-src https://api.paymos.io; base-uri 'none'; form-action 'none';"
+  },
+  "action": {
+    "default_title": "Paymos Crypto Payments",
+    "default_icon": {
+      "48": "icons/paymos-48.png",
+      "128": "icons/paymos-128.png"
+    },
+    "default_popup": "popup/compose.html"
+  },
+  "compose_action": {
+    "default_title": "Insert Paymos Payment Link",
+    "default_icon": {
+      "48": "icons/paymos-48.png",
+      "128": "icons/paymos-128.png"
+    },
+    "default_popup": "popup/compose.html"
+  },
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": false
+  }
+}

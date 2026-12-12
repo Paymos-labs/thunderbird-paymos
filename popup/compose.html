@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Paymos Crypto Payments</title>
+    <link rel="stylesheet" href="compose.css">
+  </head>
+  <body>
+    <header class="header">
+      <div class="brand">
+        <img src="../icons/paymos-48.png" alt="Paymos" width="24" height="24" class="brand-icon">
+        <div>
+          <h1 class="brand-title">Paymos</h1>
+          <span id="mode-badge" class="badge badge-muted">Checking settings…</span>
+        </div>
+      </div>
+      <button type="button" id="open-options-btn" class="btn btn-ghost">Settings</button>
+    </header>
+
+    <div id="context-banner" class="banner banner-info" role="status" aria-live="polite">
+      Detecting active Thunderbird compose window…
+    </div>
+
+    <div id="config-warning" class="banner banner-warn" hidden>
+      <span>Payment API credentials are not configured yet.</span>
+      <button type="button" id="configure-now-btn" class="btn btn-small">Open Settings</button>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Paymos actions">
+      <button
+        type="button"
+        role="tab"
+        id="tab-create"
+        class="tab is-active"
+        aria-selected="true"
+        aria-controls="panel-create"
+      >
+        Create Invoice
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="tab-status"
+        class="tab"
+        aria-selected="false"
+        aria-controls="panel-status"
+      >
+        Check Status
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="tab-webhook"
+        class="tab"
+        aria-selected="false"
+        aria-controls="panel-webhook"
+      >
+        Verify Webhook
+      </button>
+    </nav>
+
+    <main class="main">
+      <section id="panel-create" role="tabpanel" aria-labelledby="tab-create">
+        <form id="create-invoice-form" novalidate>
+          <div class="field-row">
+            <div class="field">
+              <label for="invoice-amount">Amount <span aria-hidden="true">*</span></label>
+              <input
+                type="text"
+                id="invoice-amount"
+                name="amount"
+                inputmode="decimal"
+                placeholder="47.00"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+                required
+              >
+            </div>
+            <div class="field">
+              <label for="invoice-currency">Currency <span aria-hidden="true">*</span></label>
+              <select id="invoice-currency" name="currency" required></select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="invoice-network">Deposit Network (optional, crypto only)</label>
+            <select id="invoice-network" name="network" aria-describedby="network-help"></select>
+            <span id="network-help" class="hint">
+              Available for stablecoins (USDT, USDC, USD1, DAI) and gold-backed XAUT. Tron uses TRC20.
+            </span>
+          </div>
+
+          <div class="field">
+            <label for="invoice-project-id">Project ID <span aria-hidden="true">*</span></label>
+            <input
+              type="text"
+              id="invoice-project-id"
+              name="projectId"
+              placeholder="prj_..."
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              required
+            >
+          </div>
+
+          <div class="field">
+            <label for="invoice-title">Product / Service Title (optional)</label>
+            <input
+              type="text"
+              id="invoice-title"
+              name="title"
+              maxlength="200"
+              placeholder="Consulting Milestone"
+            >
+          </div>
+
+          <div class="field">
+            <label for="invoice-order-ref">Order Reference (optional)</label>
+            <input
+              type="text"
+              id="invoice-order-ref"
+              name="externalOrderId"
+              maxlength="128"
+              placeholder="Auto-generated if left blank"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+            >
+          </div>
+
+          <button type="submit" id="create-submit-btn" class="btn btn-primary btn-full">
+            Create &amp; Insert into Email
+          </button>
+        </form>
+
+        <div id="create-feedback" class="feedback" role="status" aria-live="polite" hidden></div>
+      </section>
+
+      <section id="panel-status" role="tabpanel" aria-labelledby="tab-status" hidden>
+        <form id="status-form" novalidate>
+          <div class="field">
+            <label for="status-invoice-id">Invoice ID <span aria-hidden="true">*</span></label>
+            <input
+              type="text"
+              id="status-invoice-id"
+              name="invoiceId"
+              placeholder="inv_..."
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              required
+            >
+            <span class="hint">Fetches live invoice state from GET https://api.paymos.io/v1/invoices/{id}.</span>
+          </div>
+
+          <button type="submit" id="status-submit-btn" class="btn btn-primary btn-full">
+            Check Invoice Status
+          </button>
+        </form>
+
+        <div id="status-feedback" class="feedback" role="status" aria-live="polite" hidden></div>
+      </section>
+
+      <section id="panel-webhook" role="tabpanel" aria-labelledby="tab-webhook" hidden>
+        <div class="banner banner-offline">
+          100% Offline Verification — computed locally via Web Crypto HMAC-SHA256 with zero network calls.
+        </div>
+
+        <form id="webhook-form" novalidate>
+          <div class="field">
+            <label for="webhook-header">X-Webhook-Signature Header <span aria-hidden="true">*</span></label>
+            <input
+              type="text"
+              id="webhook-header"
+              name="signatureHeader"
+              placeholder="t=1700000000,v1=..."
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              required
+            >
+          </div>
+
+          <div class="field">
+            <label for="webhook-body">Raw Webhook Payload (JSON) <span aria-hidden="true">*</span></label>
+            <textarea
+              id="webhook-body"
+              name="rawBody"
+              rows="4"
+              placeholder="{&quot;event_id&quot;:&quot;evt_...&quot;}"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              required
+            ></textarea>
+          </div>
+
+          <div class="field">
+            <label for="webhook-secret">Webhook Secret (optional override)</label>
+            <div class="secret-row">
+              <input
+                type="password"
+                id="webhook-secret"
+                name="secret"
+                placeholder="Defaults to saved whsec_* in Settings"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+              >
+              <button
+                type="button"
+                class="btn btn-ghost btn-small toggle-secret-btn"
+                data-target="webhook-secret"
+                aria-pressed="false"
+              >
+                Show
+              </button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="webhook-secondary-secret">Secondary Rotation Secret (optional)</label>
+            <div class="secret-row">
+              <input
+                type="password"
+                id="webhook-secondary-secret"
+                name="secondarySecret"
+                placeholder="Optional rotated whsec_*"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+              >
+              <button
+                type="button"
+                class="btn btn-ghost btn-small toggle-secret-btn"
+                data-target="webhook-secondary-secret"
+                aria-pressed="false"
+              >
+                Show
+              </button>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="webhook-tolerance">Replay Tolerance (s)</label>
+              <input
+                type="text"
+                id="webhook-tolerance"
+                name="toleranceSeconds"
+                inputmode="numeric"
+                value="300"
+                autocomplete="off"
+              >
+            </div>
+            <div class="field">
+              <label for="webhook-now">Reference Unix Time</label>
+              <input
+                type="text"
+                id="webhook-now"
+                name="nowSeconds"
+                inputmode="numeric"
+                placeholder="Current time"
+                autocomplete="off"
+              >
+            </div>
+          </div>
+
+          <button type="submit" id="webhook-submit-btn" class="btn btn-primary btn-full">
+            Verify Signature Offline
+          </button>
+        </form>
+
+        <div id="webhook-feedback" class="feedback" role="status" aria-live="polite" hidden></div>
+      </section>
+    </main>
+
+    <script type="module" src="compose.js"></script>
+  </body>
+</html>

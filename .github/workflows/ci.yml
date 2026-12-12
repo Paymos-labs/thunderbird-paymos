@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ["20", "22", "24"]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Vitest suite
+        run: npm test
+
+      - name: Build deterministic .xpi archive
+        run: npm run build
+
+      - name: Verify .xpi ZIP integrity, manifest.json, and zero unsafe DOM/eval patterns
+        run: |
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import { EXTENSION_FILES, lintPackagedSource, validateManifest, verifyZipArchive } from "./scripts/build-xpi.mjs";
+
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const xpiPath = `dist/paymos-thunderbird-${pkg.version}.xpi`;
+            const entries = verifyZipArchive(fs.readFileSync(xpiPath));
+            const names = entries.map((e) => e.name).sort();
+            const expected = [...EXTENSION_FILES].sort();
+
+            if (JSON.stringify(names) !== JSON.stringify(expected)) {
+              throw new Error("XPI entry mismatch: " + JSON.stringify(names));
+            }
+
+            const manifestEntry = entries.find((e) => e.name === "manifest.json");
+            const manifest = JSON.parse(manifestEntry.data.toString("utf8"));
+            const manifestErrors = validateManifest(manifest, pkg.version);
+            if (manifestErrors.length > 0) {
+              throw new Error("Manifest errors: " + manifestErrors.join("; "));
+            }
+
+            for (const entry of entries) {
+              if (!entry.name.endsWith(".png")) {
+                const issues = lintPackagedSource(entry.name, entry.data.toString("utf8"));
+                if (issues.length > 0) {
+                  throw new Error("Static lint errors: " + issues.join("; "));
+                }
+              }
+            }
+
+            console.log(`Verified ${xpiPath} (${entries.length} entries, 0 manifest/lint issues)`);
+          '
+
+      - name: Run official Thunderbird webext-linter (0 errors, 0 holds, 0 warnings)
+        if: matrix.node-version == '24'
+        run: |
+          VERSION="$(node -p 'JSON.parse(require("node:fs").readFileSync("package.json","utf8")).version')"
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          cp "dist/paymos-thunderbird-${VERSION}.xpi" "$TMP_DIR/paymos-thunderbird-${VERSION}.xpi"
+          set +e
+          LINT_OUT="$(cd "$TMP_DIR" && npx --yes @thunderbirdops/webext-linter@2.8.4 --warnings-as-errors --report-format text "$TMP_DIR/paymos-thunderbird-${VERSION}.xpi")"
+          LINT_STATUS=$?
+          set -e
+          printf '%s\n' "$LINT_OUT"
+          test "$LINT_STATUS" -eq 0
+          printf '%s\n' "$LINT_OUT" | grep -q "0 error(s), 0 hold, 0 warning(s)"
