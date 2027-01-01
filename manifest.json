@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Paymos Crypto Payments",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Create Paymos crypto payment invoices (USDT, USDC, USD1, DAI, and gold-backed XAUT across 13 networks), insert hosted checkout blocks into Thunderbird emails, check invoice status, and verify webhooks offline.",
   "author": "Paymos Labs",
   "homepage_url": "https://paymos.io/docs/overview",

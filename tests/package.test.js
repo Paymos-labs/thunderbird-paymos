@@ -39,10 +39,11 @@ describe("Thunderbird ATN manifest, zero-unsafe-API static lint, and determinist
   });
 
   it("builds a byte-identical deterministic .xpi archive with verified PKZIP headers and CRC-32", () => {
+    const pkg = JSON.parse(readFileSync(join(rootDir, "package.json"), "utf8"));
     const first = buildXpi(rootDir);
     const second = buildXpi(rootDir);
 
-    expect(first.xpiName).toBe("paymos-thunderbird-1.0.0.xpi");
+    expect(first.xpiName).toBe(`paymos-thunderbird-${pkg.version}.xpi`);
     expect(first.sha256).toBe(second.sha256);
     expect(first.byteLength).toBe(second.byteLength);
 
@@ -52,7 +53,7 @@ describe("Thunderbird ATN manifest, zero-unsafe-API static lint, and determinist
 
     const manifestEntry = entries.find((e) => e.name === "manifest.json");
     expect(manifestEntry).toBeDefined();
-    expect(JSON.parse(manifestEntry.data.toString("utf8")).version).toBe("1.0.0");
+    expect(JSON.parse(manifestEntry.data.toString("utf8")).version).toBe(pkg.version);
   });
 
   it("rejects tampered ZIP entry names, LFH filename mismatch, and LFH metadata parity mismatch", () => {
